@@ -21,6 +21,7 @@ SAMPLE_RATE = 16000
 # ======================
 current_case = 1
 context = {}
+test = ""
 
 CASE_FUNCTIONS = {
     1: case_1_delivery_type,
@@ -37,8 +38,12 @@ async def main():
 
     client = AsyncClient(api_key=API_KEY)
 
+    global test
+
     def on_transcript(msg):
         global current_case
+
+        global test
         
         # Check if this is a final transcript (has is_eos in any result)
         results = msg.get("results", [])
@@ -57,6 +62,7 @@ async def main():
         if not is_final:
             if full_transcript:
                 transcript_display = full_transcript[::-1]
+                test = transcript_display + " " + test
                 print(f"⏳ Partial: {transcript_display}")
             return
         
@@ -64,6 +70,7 @@ async def main():
             return
         
         transcript_display = full_transcript[::-1]
+        test = transcript_display + " " + test
         print(f"\n📜 User said: {transcript_display}")
 
         handler = CASE_FUNCTIONS.get(current_case)
@@ -72,7 +79,10 @@ async def main():
             asyncio.create_task(client.stop_session())
             return
 
-        next_case = handler(full_transcript, context)
+        #next_case = handler(full_transcript, context)
+        next_case = handler(test, context)
+
+        test = ""
         current_case = next_case
 
         if current_case is None:
